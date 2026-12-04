@@ -1,0 +1,21 @@
+{
+  "name": "@prompttrace/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local web UI for PromptTrace (thin wrapper around @prompttrace/core).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@prompttrace/core": "*"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

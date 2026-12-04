@@ -29,7 +29,7 @@ TypeScript/Node (local CLI + local web UI via Vite/React or plain HTML, SQLite v
 Core logic (trace store, capture wrapper, replay engine, cost ledger) lives in a framework-agnostic @prompttrace/core package with no UI imports; the VS Code extension and the web UI are thin wrappers around it, so it can be wrapped as a VS Code extension, a Cursor/Windsurf extension, or an npm library for any Node app
 
 ## Steps
-- [ ] 1. Scaffold npm workspace (core, web, vscode-ext) with TypeScript, vitest and a root package.json; run `npm test` to confirm the harness passes
+- [x] 1. Scaffold npm workspace (core, web, vscode-ext) with TypeScript, vitest and a root package.json; run `npm test` to confirm the harness passes
 - [ ] 2. Define the trace schema (prompt, model, params, tools, output, tokens, cost, latency, failure reason, tags, timestamps) in core with zod validation and unit tests
 - [ ] 3. Implement the local trace store (SQLite via better-sqlite3) with insert/query/list/filter by tag, model, failure and date; add tests
 - [ ] 4. Implement the capture wrapper `trace(fn, opts)` that wraps any LLM call, records tokens/cost/latency/failure reason, and persists the trace; add tests with a mock model
