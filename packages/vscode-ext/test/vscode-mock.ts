@@ -24,6 +24,7 @@ export const window = {
 };
 export const workspace = {
   openTextDocument: async (opts: any) => ({ language: opts.language, getText: () => opts.content }),
+  getConfiguration: (_section?: string) => ({ get: (_key: string, _default?: any) => globalThis.__ptConfig?.[_key] ?? _default }),
 };
 export const commands = {
   registerCommand: (_id: string, _fn: any) => ({ dispose: () => {} }),

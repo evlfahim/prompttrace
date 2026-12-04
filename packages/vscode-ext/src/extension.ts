@@ -17,8 +17,10 @@ function defaultDbPath(): string {
 }
 
 function getStore(context: ExtensionContextLike): TraceStore {
-  const configured = context.globalState?.get<string>('prompttrace.dbPath');
-  return new TraceStore(configured ?? defaultDbPath());
+  const configured = vscode.workspace.getConfiguration('prompttrace').get<string>('dbPath');
+  const fallback = context.globalState?.get<string>('prompttrace.dbPath');
+  const path = (configured && configured.trim()) ? configured : (fallback && fallback.trim() ? fallback : undefined);
+  return new TraceStore(path ?? defaultDbPath());
 }
 
 class TraceTreeProvider implements vscode.TreeDataProvider<{ id: string }> {

@@ -41,9 +41,16 @@ describe('panel helpers', () => {
 
 describe('extension activation', () => {
   it('activates and registers commands without throwing', () => {
-    const ctx = { subscriptions: [] as { dispose(): unknown }[], globalState: { get: () => dbPath, update: async () => {} } };
+    (globalThis as any).__ptConfig = { dbPath };
+    const ctx = { subscriptions: [] as { dispose(): unknown }[], globalState: { get: () => undefined, update: async () => {} } };
     expect(() => activate(ctx)).not.toThrow();
     expect(ctx.subscriptions.length).toBeGreaterThan(0);
     expect(() => deactivate()).not.toThrow();
+    delete (globalThis as any).__ptConfig;
+  });
+  it('falls back to globalState when workspace config is unset', () => {
+    delete (globalThis as any).__ptConfig;
+    const ctx = { subscriptions: [] as { dispose(): unknown }[], globalState: { get: () => dbPath, update: async () => {} } };
+    expect(() => activate(ctx)).not.toThrow();
   });
 });

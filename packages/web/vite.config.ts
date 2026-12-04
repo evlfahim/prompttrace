@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   root: '.',
   server: {
-    port: 5173,
+    port: 5175,
     proxy: { '/api': 'http://localhost:5174' },
   },
   build: { outDir: 'dist', emptyOutDir: true },

@@ -63,12 +63,15 @@ PROMPTTRACE_DB=.prompttrace.db npm start --workspace=@prompttrace/web
 # open http://localhost:5173
 ```
 
-Dev mode (Vite dev server + API on :5174):
+Dev mode (Vite dev server on :5175 + API on :5174):
 
 ```sh
 npm run dev:api --workspace=@prompttrace/web &
 npm run dev --workspace=@prompttrace/web
+# open http://localhost:5175
 ```
+
+Note: the production server (`npm start`) listens on :5173, the Vite dev server on :5175, and the dev API on :5174 — they do not collide.
 
 The web UI reads the same SQLite store as the CLI. It shows a trace list with tag/model/failure filters, a detail view with prompt/output and a line-based diff against the prior trace with the same prompt+model, a cost-by-model bar chart and a failure-reason breakdown.
 
@@ -80,7 +83,7 @@ The web UI reads the same SQLite store as the CLI. It shows a trace list with ta
 - Commands: `PromptTrace: Show Trace`, `PromptTrace: Replay Trace`, `PromptTrace: Show Costs`, `PromptTrace: Refresh`.
 - A status-bar cost badge (`$(graph) PromptTrace: $X.XXXX`) showing total recorded spend; clicking it shows the cost quick-pick.
 
-The extension reads the same SQLite store as the CLI/web UI (default `~/.prompttrace/traces.db`; override via the `prompttrace.dbPath` global setting). To develop:
+The extension reads the same SQLite store as the CLI/web UI (default `~/.prompttrace/traces.db`). Override via the `prompttrace.dbPath` setting (User/Workspace/Folder — see `packages/vscode-ext/package.json` `contributes.configuration`); the legacy `prompttrace.dbPath` globalState key is still honored as a fallback. To develop:
 
 ```bash
 npm run build --workspace=packages/vscode-ext

@@ -55,6 +55,16 @@
         "command": "prompttrace.refresh",
         "title": "PromptTrace: Refresh"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "PromptTrace",
+      "properties": {
+        "prompttrace.dbPath": {
+          "type": "string",
+          "default": "",
+          "description": "Absolute path to the PromptTrace SQLite database. Leave empty to use the default (~/.prompttrace/traces.db or $PROMPTTRACE_HOME)."
+        }
+      }
+    }
   }
 }
