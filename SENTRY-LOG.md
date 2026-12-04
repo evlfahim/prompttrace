@@ -1,0 +1,1 @@
+- 2026-12-04 20:54 Step 1 done: Scaffolded npm workspace with packages/core (@prompttrace/core, TS+zod+better-sqlite3, vitest), packages/web (Vite+React-less TS, vitest), packages/vscode-ext (TS, vitest). Root package.json with workspaces, tsconfig.base.json, vitest.workspace.ts. npm install, npm test (all 3 packages pass), typecheck and build all green. README added.

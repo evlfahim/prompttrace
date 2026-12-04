@@ -30,7 +30,7 @@ Core logic (trace store, capture wrapper, replay engine, cost ledger) lives in a
 
 ## Steps
 - [x] 1. Scaffold npm workspace (core, web, vscode-ext) with TypeScript, vitest and a root package.json; run `npm test` to confirm the harness passes
-- [ ] 2. Define the trace schema (prompt, model, params, tools, output, tokens, cost, latency, failure reason, tags, timestamps) in core with zod validation and unit tests
+- [x] 2. Define the trace schema (prompt, model, params, tools, output, tokens, cost, latency, failure reason, tags, timestamps) in core with zod validation and unit tests
 - [ ] 3. Implement the local trace store (SQLite via better-sqlite3) with insert/query/list/filter by tag, model, failure and date; add tests
 - [ ] 4. Implement the capture wrapper `trace(fn, opts)` that wraps any LLM call, records tokens/cost/latency/failure reason, and persists the trace; add tests with a mock model
 - [ ] 5. Implement the cost ledger: per-model pricing table, cost calculation, budget check and spend-by-tag/project aggregation; add tests
