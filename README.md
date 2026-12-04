@@ -5,7 +5,7 @@ Local-first prompt trace ledger. Records every prompt with its model, tools, out
 ## Layout
 
 - `packages/core` — `@prompttrace/core`: framework-agnostic core (schema, store, capture, cost ledger, replay). No UI imports.
-- `packages/cli` — `@prompttrace/cli`: `prompttrace` CLI (capture/list/show/replay/export/import).
+- `packages/cli` — `@prompttrace/cli`: `prompttrace` CLI (capture/list/show/replay/export/import/gate).
 - `packages/web` — local web UI (thin wrapper around core).
 - `packages/vscode-ext` — VS Code extension (thin wrapper around core).
 
@@ -18,7 +18,10 @@ node packages/cli/bin/prompttrace.js list --db .prompttrace.db
 node packages/cli/bin/prompttrace.js show --db .prompttrace.db <id>
 node packages/cli/bin/prompttrace.js replay --db .prompttrace.db <id>
 node packages/cli/bin/prompttrace.js export --db .prompttrace.db --out traces.jsonl
+node packages/cli/bin/prompttrace.js gate --db .prompttrace.db --max-cost 1.00
 ```
+
+`gate` exits 0 when total spend (optionally filtered by `--project`/`--tag`/`--from`/`--to`) is within `--max-cost`, 1 otherwise — suitable for CI gating. `--json` prints the budget check as JSON.
 
 Global flag: `--db <path>` (default `.prompttrace.db` or `$PROMPTTRACE_DB`).
 

@@ -86,3 +86,33 @@ describe('replay', () => {
     expect(rep.out()).toMatch(/output match:\s+true/);
   });
 });
+
+describe('gate', () => {
+  it('passes when under budget and fails when over', async () => {
+    const cap = makeIO();
+    await main(['capture', '--db', db, '--model', 'gpt-4o', '--prompt', 'hi', '--output', 'yo', '--tokens', '1000000,1000000'], cap.io);
+    const pass = makeIO();
+    const code = await main(['gate', '--db', db, '--max-cost', '100'], pass.io);
+    expect(code).toBe(0);
+    expect(pass.out()).toMatch(/GATE: PASS/);
+    const fail = makeIO();
+    const code2 = await main(['gate', '--db', db, '--max-cost', '0.01'], fail.io);
+    expect(code2).toBe(1);
+    expect(fail.out()).toMatch(/GATE: FAIL/);
+  });
+  it('requires --max-cost', async () => {
+    const { io, err } = makeIO();
+    const code = await main(['gate', '--db', db], io);
+    expect(code).toBe(2);
+    expect(err()).toMatch(/--max-cost/);
+  });
+  it('supports json output', async () => {
+    const cap = makeIO();
+    await main(['capture', '--db', db, '--model', 'gpt-4o-mini', '--prompt', 'hi', '--output', 'yo', '--tokens', '1000,1000'], cap.io);
+    const g = makeIO();
+    await main(['gate', '--db', db, '--max-cost', '10', '--json'], g.io);
+    const parsed = JSON.parse(g.out());
+    expect(parsed.exceeded).toBe(false);
+    expect(parsed.budget).toBe(10);
+  });
+});

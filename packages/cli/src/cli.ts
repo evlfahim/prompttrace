@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { TraceStore, Trace, NewTrace, replay, costFor, lookupPricing, DEFAULT_PRICING } from '@prompttrace/core';
+import { TraceStore, Trace, NewTrace, replay, costFor, lookupPricing, DEFAULT_PRICING, checkBudget } from '@prompttrace/core';
 
 export interface CliIO {
   stdout: (s: string) => void;
@@ -239,6 +239,32 @@ async function cmdExport(io: CliIO, flags: Record<string, string | boolean>): Pr
   } finally { store.close(); }
 }
 
+async function cmdGate(io: CliIO, flags: Record<string, string | boolean>): Promise<number> {
+  const maxCostRaw = flagStr(flags, 'max-cost');
+  if (!maxCostRaw) { io.stderr('error: gate --max-cost <usd>'); return 2; }
+  const maxCost = Number(maxCostRaw);
+  if (!Number.isFinite(maxCost) || maxCost < 0) { io.stderr('error: --max-cost must be a non-negative number'); return 2; }
+  const db = getDbPath(flags);
+  const store = new TraceStore(db);
+  try {
+    const result = checkBudget(store, {
+      maxCost,
+      project: flagStr(flags, 'project'),
+      tag: flagStr(flags, 'tag'),
+      from: flagStr(flags, 'from'),
+      to: flagStr(flags, 'to'),
+    });
+    if (flags.json) { io.stdout(JSON.stringify(result, null, 2)); }
+    else {
+      io.stdout(`budget:   $${result.budget.toFixed(6)}`);
+      io.stdout(`spent:    $${result.spent.toFixed(6)} (${result.count} trace(s))`);
+      io.stdout(`remaining: $${result.remaining.toFixed(6)}`);
+      io.stdout(result.exceeded ? 'GATE: FAIL (over budget)' : 'GATE: PASS');
+    }
+    return result.exceeded ? 1 : 0;
+  } finally { store.close(); }
+}
+
 const USAGE = `prompttrace — local-first prompt trace ledger
 
 Usage: prompttrace <command> [options]
@@ -250,6 +276,7 @@ Commands:
   replay    Replay a trace (<id>) (--output <new-output>)
   export    Export traces as JSONL (--out <file>)
   import    Import traces from JSONL (<file>)
+  gate      CI gate: fail if spend exceeds --max-cost (--project --tag --from --to --json)
 
 Global flags: --db <path> (default: .prompttrace.db or PROMPTTRACE_DB)
 `;
@@ -266,6 +293,7 @@ export async function main(argv: string[], io: CliIO = defaultIO): Promise<numbe
       case 'replay': return await cmdReplay(io, rest, flags);
       case 'export': return await cmdExport(io, flags);
       case 'import': return await cmdImport(io, rest, flags);
+      case 'gate': return await cmdGate(io, flags);
       case 'help': case '--help': case '-h': case undefined:
         io.stdout(USAGE); return cmd === undefined ? 2 : 0;
       default:
