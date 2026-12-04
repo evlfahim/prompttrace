@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { TraceStore, Trace, NewTrace, replay, costFor, lookupPricing, DEFAULT_PRICING, checkBudget } from '@prompttrace/core';
 
 export interface CliIO {
@@ -208,15 +209,20 @@ async function cmdImport(io: CliIO, args: string[], flags: Record<string, string
   try {
     const raw = readFileSync(file, 'utf8');
     let count = 0;
+    let skipped = 0;
     for (const line of raw.split('\n')) {
       const l = line.trim();
       if (!l) continue;
       const obj = JSON.parse(l);
-      const { id, createdAt, updatedAt, ...rest } = obj;
-      store.insert(rest);
+      if (!obj.id) {
+        const { createdAt, updatedAt, ...rest } = obj;
+        obj.id = 'imp-' + createHash('sha256').update(JSON.stringify(rest)).digest('hex').slice(0, 16);
+      }
+      if (store.get(obj.id)) { skipped++; continue; }
+      store.insert(obj);
       count++;
     }
-    io.stdout(`imported ${count} trace(s) from ${file}`);
+    io.stdout(`imported ${count} trace(s) from ${file}` + (skipped ? ` (${skipped} duplicate(s) skipped)` : ''));
     return 0;
   } finally { store.close(); }
 }

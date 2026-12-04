@@ -71,6 +71,19 @@ describe('list/show/export/import', () => {
     await main(['list', '--db', db], list.io);
     expect(list.out()).toMatch(/4 trace/);
   });
+  it('import is idempotent (dedupes on trace id)', async () => {
+    const fixture = join(__dirname, '..', 'fixtures', 'sample-traces.jsonl');
+    const first = makeIO();
+    await main(['import', '--db', db, fixture], first.io);
+    expect(first.out()).toMatch(/imported 4/);
+    const second = makeIO();
+    await main(['import', '--db', db, fixture], second.io);
+    expect(second.out()).toMatch(/imported 0/);
+    expect(second.out()).toMatch(/4 duplicate/);
+    const list = makeIO();
+    await main(['list', '--db', db], list.io);
+    expect(list.out()).toMatch(/4 trace/);
+  });
 });
 
 describe('replay', () => {
