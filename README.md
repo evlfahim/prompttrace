@@ -50,3 +50,21 @@ npm run typecheck
 ```
 
 See SENTRY-PLAN.md for the full roadmap.
+
+## VS Code extension
+
+`packages/vscode-ext` is a thin wrapper around `@prompttrace/core`. It contributes:
+
+- A **PromptTrace** tree view (`prompttrace.traces`) listing recent traces (model, prompt preview, failure icon).
+- Commands: `PromptTrace: Show Trace`, `PromptTrace: Replay Trace`, `PromptTrace: Show Costs`, `PromptTrace: Refresh`.
+- A status-bar cost badge (`$(graph) PromptTrace: $X.XXXX`) showing total recorded spend; clicking it shows the cost quick-pick.
+
+The extension reads the same SQLite store as the CLI/web UI (default `~/.prompttrace/traces.db`; override via the `prompttrace.dbPath` global setting). To develop:
+
+```bash
+npm run build --workspace=packages/vscode-ext
+# then press F5 in VS Code (Extension Development Host) or:
+code --extensionDevelopmentPath=packages/vscode-ext .
+```
+
+Tests run with `npm test --workspace=packages/vscode-ext` (vitest, vscode API mocked).

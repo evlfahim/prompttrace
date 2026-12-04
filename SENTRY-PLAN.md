@@ -37,6 +37,6 @@ Core logic (trace store, capture wrapper, replay engine, cost ledger) lives in a
 - [x] 6. Implement replay: re-run a stored trace with the same model/params, diff output/cost/latency, and record replay results; add tests
 - [x] 7. Build the CLI (`prompttrace capture|list|show|replay|export`) with tests and a sample trace fixture
 - [x] 8. Build the local web UI (trace list, detail with prompt/output diff, cost chart, failure breakdown) reading from the same store; verify with a smoke test
-- [ ] 9. Build the VS Code extension: trace panel, replay command, status-bar cost badge, all calling @prompttrace/core; verify it activates in a dev host
+- [x] 9. Build the VS Code extension: trace panel, replay command, status-bar cost badge, all calling @prompttrace/core; verify it activates in a dev host
 - [ ] 10. Add JSONL export/import and a CI gate command (`prompttrace gate --max-cost`) with tests
 - [ ] 11. Write the README: what it is, how to run the CLI/web/extension locally, how to use the core package as a plugin/library, and how to wrap it as a VS Code extension or npm library

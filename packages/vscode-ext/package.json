@@ -18,5 +18,43 @@
     "@types/node": "^22.7.5",
     "typescript": "^5.6.3",
     "vitest": "^2.1.8"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "activationEvents": [
+    "onView:prompttrace.traces",
+    "onCommand:prompttrace.replay",
+    "onCommand:prompttrace.showTrace",
+    "onCommand:prompttrace.showCosts",
+    "onCommand:prompttrace.refresh"
+  ],
+  "contributes": {
+    "views": {
+      "explorer": [
+        {
+          "id": "prompttrace.traces",
+          "name": "PromptTrace"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "prompttrace.showTrace",
+        "title": "PromptTrace: Show Trace"
+      },
+      {
+        "command": "prompttrace.replay",
+        "title": "PromptTrace: Replay Trace"
+      },
+      {
+        "command": "prompttrace.showCosts",
+        "title": "PromptTrace: Show Costs"
+      },
+      {
+        "command": "prompttrace.refresh",
+        "title": "PromptTrace: Refresh"
+      }
+    ]
   }
 }
