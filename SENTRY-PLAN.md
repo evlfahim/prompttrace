@@ -34,7 +34,7 @@ Core logic (trace store, capture wrapper, replay engine, cost ledger) lives in a
 - [x] 3. Implement the local trace store (SQLite via better-sqlite3) with insert/query/list/filter by tag, model, failure and date; add tests
 - [x] 4. Implement the capture wrapper `trace(fn, opts)` that wraps any LLM call, records tokens/cost/latency/failure reason, and persists the trace; add tests with a mock model
 - [x] 5. Implement the cost ledger: per-model pricing table, cost calculation, budget check and spend-by-tag/project aggregation; add tests
-- [ ] 6. Implement replay: re-run a stored trace with the same model/params, diff output/cost/latency, and record replay results; add tests
+- [x] 6. Implement replay: re-run a stored trace with the same model/params, diff output/cost/latency, and record replay results; add tests
 - [ ] 7. Build the CLI (`prompttrace capture|list|show|replay|export`) with tests and a sample trace fixture
 - [ ] 8. Build the local web UI (trace list, detail with prompt/output diff, cost chart, failure breakdown) reading from the same store; verify with a smoke test
 - [ ] 9. Build the VS Code extension: trace panel, replay command, status-bar cost badge, all calling @prompttrace/core; verify it activates in a dev host

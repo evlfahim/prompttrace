@@ -38,6 +38,22 @@ CREATE INDEX IF NOT EXISTS idx_traces_model ON traces(model);
 CREATE INDEX IF NOT EXISTS idx_traces_failure ON traces(failureReason);
 CREATE INDEX IF NOT EXISTS idx_traces_createdAt ON traces(createdAt);
 CREATE INDEX IF NOT EXISTS idx_traces_project ON traces(project);
+CREATE TABLE IF NOT EXISTS replays (
+  id TEXT PRIMARY KEY,
+  originalId TEXT NOT NULL,
+  replayedAt TEXT NOT NULL,
+  outputMatch INTEGER NOT NULL,
+  outputDiff TEXT NOT NULL DEFAULT '',
+  cost REAL,
+  costDelta REAL,
+  latencyMs REAL,
+  latencyDelta REAL,
+  tokens TEXT,
+  tokensDelta INTEGER,
+  failureReason TEXT,
+  traceId TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_replays_original ON replays(originalId);
 `;
 
 function rowToTrace(row: any): Trace {
@@ -185,5 +201,33 @@ export class TraceStore {
       SELECT DISTINCT value AS tag FROM traces, json_each(traces.tags) ORDER BY tag
     `).all() as any[];
     return rows.map(r => r.tag);
+  }
+
+  insertReplay(r: { id: string; originalId: string; replayedAt: string; outputMatch: boolean; outputDiff: string; cost: number | null; costDelta: number | null; latencyMs: number | null; latencyDelta: number | null; tokens: { prompt: number; completion: number; total: number } | null; tokensDelta: number | null; failureReason: string | null; trace: { id: string } }): void {
+    this.db.prepare(`
+      INSERT INTO replays (id, originalId, replayedAt, outputMatch, outputDiff, cost, costDelta, latencyMs, latencyDelta, tokens, tokensDelta, failureReason, traceId)
+      VALUES (@id, @originalId, @replayedAt, @outputMatch, @outputDiff, @cost, @costDelta, @latencyMs, @latencyDelta, @tokens, @tokensDelta, @failureReason, @traceId)
+    `).run({
+      id: r.id,
+      originalId: r.originalId,
+      replayedAt: r.replayedAt,
+      outputMatch: r.outputMatch ? 1 : 0,
+      outputDiff: r.outputDiff,
+      cost: r.cost,
+      costDelta: r.costDelta,
+      latencyMs: r.latencyMs,
+      latencyDelta: r.latencyDelta,
+      tokens: r.tokens ? JSON.stringify(r.tokens) : null,
+      tokensDelta: r.tokensDelta,
+      failureReason: r.failureReason,
+      traceId: r.trace.id,
+    });
+  }
+
+  listReplays(originalId?: string): any[] {
+    if (originalId) {
+      return this.db.prepare('SELECT * FROM replays WHERE originalId = ? ORDER BY replayedAt DESC').all(originalId) as any[];
+    }
+    return this.db.prepare('SELECT * FROM replays ORDER BY replayedAt DESC').all() as any[];
   }
 }

@@ -4,3 +4,4 @@ export * from './schema.js';
 export * from './store.js';
 export * from './capture.js';
 export * from './cost.js';
+export * from './replay.js';
