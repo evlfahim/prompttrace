@@ -22,6 +22,24 @@ node packages/cli/bin/prompttrace.js export --db .prompttrace.db --out traces.js
 
 Global flag: `--db <path>` (default `.prompttrace.db` or `$PROMPTTRACE_DB`).
 
+## Web UI
+
+```sh
+npm run build --workspace=@prompttrace/core
+npm run build --workspace=@prompttrace/web
+PROMPTTRACE_DB=.prompttrace.db npm start --workspace=@prompttrace/web
+# open http://localhost:5173
+```
+
+Dev mode (Vite dev server + API on :5174):
+
+```sh
+npm run dev:api --workspace=@prompttrace/web &
+npm run dev --workspace=@prompttrace/web
+```
+
+The web UI reads the same SQLite store as the CLI. It shows a trace list with tag/model/failure filters, a detail view with prompt/output and a line-based diff against the prior trace with the same prompt+model, a cost-by-model bar chart and a failure-reason breakdown.
+
 ## Develop
 
 ```sh
