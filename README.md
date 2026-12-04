@@ -1,26 +1,38 @@
 # PromptTrace
 
-Local-first prompt trace ledger. Records every prompt with its model, tools, output, cost and failure reason — and lets you replay any trace deterministically, so prompts become auditable and replayable instead of buried in chat logs.
+**A local-first prompt trace ledger: record every prompt with its model, tools, output, cost and failure reason — and replay any trace deterministically.**
 
 No cloud, no account, no telemetry. Everything lives in a local SQLite database (or JSONL) on your machine.
 
-## Why it is better than chat logs
+![PromptTrace desktop](docs/screenshots/desktop.png)
 
-- **Structured, queryable traces** — every entry is a typed record (prompt, model, params, tools, output, tokens, cost, latency, failure reason, tags, project, prompt version), not a wall of text.
-- **Auditable** — JSONL export for audit and CI gating (`prompttrace gate --max-cost`).
-- **Replayable** — re-run any trace against the same model/params and diff output, cost and latency.
-- **Cost-aware** — per-model pricing table, budgets and spend-by-tag/project/model aggregation.
+![PromptTrace mobile](docs/screenshots/mobile.png)
+
+## Why it is better than the alternatives
+
+| Tool | PromptTrace |
+| --- | --- |
+| **Chat logs** | Every entry is a structured, queryable trace (prompt, model, params, tools, output, tokens, cost, latency, failure reason, tags, project, prompt version) — not a wall of text. |
+| **Langfuse / LangSmith** | Runs fully offline with zero accounts and no data leaving the machine; no cloud dashboard to sign up for. |
+| **Otellix-style cost middleware** | Captures the full prompt/output/tool chain, not just tokens — plus replay and failure taxonomy. |
+| **Spring AI admin** | A single local tool (CLI + web UI + VS Code extension), not a heavyweight platform — with replay built in. |
+
+## Features
+
+- **Local-first trace store** (SQLite via better-sqlite3, or JSONL) — no cloud, no account, no telemetry.
+- **Structured trace record** — prompt, model, temperature, tools called, output, tokens, cost, latency, failure reason, tags, project, prompt version.
+- **One-line capture wrapper** — `trace(fn, opts)` wraps any LLM call and auto-records the trace.
+- **Replay** — re-run a trace against the same model/params and diff output, cost, latency and tokens.
 - **Failure taxonomy** — timeout, rate-limit, parse-error, budget-exceeded, tool-error, model-error, unknown — each with a reason code.
-- **Local-first** — runs fully offline; no data leaves the machine.
+- **Cost ledger** — per-model pricing table, budget checks, spend-by-tag/project/model aggregation.
+- **Local web UI** — trace list, detail view with prompt/output diff, cost chart, failure breakdown.
+- **VS Code extension** — trace panel, replay command, status-bar cost badge.
+- **JSONL export/import** — for audit and CI gating (`prompttrace gate --max-cost`).
+- **Prompt versioning** — tag prompts and compare versions across traces.
 
-## Layout
+## Install & run
 
-- `packages/core` — `@prompttrace/core`: framework-agnostic core (schema, store, capture wrapper, cost ledger, replay engine). No UI imports.
-- `packages/cli` — `@prompttrace/cli`: `prompttrace` CLI (capture/list/show/replay/export/import/gate).
-- `packages/web` — local web UI (thin wrapper around core).
-- `packages/vscode-ext` — VS Code extension (thin wrapper around core).
-
-## Install & build
+Requires Node >= 20.
 
 ```sh
 npm install
@@ -28,9 +40,7 @@ npm run build
 npm test
 ```
 
-Requires Node >= 20.
-
-## CLI
+### CLI
 
 ```sh
 npm run build --workspace=@prompttrace/cli
@@ -42,19 +52,19 @@ node packages/cli/bin/prompttrace.js export --db .prompttrace.db --out traces.js
 node packages/cli/bin/prompttrace.js gate --db .prompttrace.db --max-cost 1.00
 ```
 
-Commands:
+Commands: `capture`, `list`, `show`, `replay`, `export`, `import`, `gate`.
 
-- `capture` — capture a trace (`--model --prompt [--output ...]`)
+- `capture` — record a trace (reads JSON from stdin or flags)
 - `list` — list traces (`--tag --model --failure --project --from --to --limit --offset --json`)
 - `show <id>` — show one trace
-- `replay <id>` — replay a trace (`--output <new-output>`, `--tokens <total|prompt,completion>`, `--cost <usd>`, `--latency <ms>`). Without real replayed values the CLI replays against the original output and prints a `stub:` notice.
+- `replay <id>` — replay a trace; pass `--output`, `--tokens <prompt,completion>`, `--cost <usd>`, `--latency <ms>` for real replayed values (otherwise prints a stub notice)
 - `export` — export traces as JSONL (`--out <file>`)
-- `import <file>` — import traces from JSONL
+- `import <file>` — import traces from JSONL (idempotent: dedupes on trace id)
 - `gate` — CI gate: exit 0 when spend is within `--max-cost`, 1 otherwise, 2 on usage error (`--project --tag --from --to --json`)
 
 Global flag: `--db <path>` (default `.prompttrace.db` or `$PROMPTTRACE_DB`).
 
-## Web UI
+### Web UI
 
 ```sh
 npm run build --workspace=@prompttrace/core
@@ -75,7 +85,7 @@ Note: the production server (`npm start`) listens on :5173, the Vite dev server 
 
 The web UI reads the same SQLite store as the CLI. It shows a trace list with tag/model/failure filters, a detail view with prompt/output and a line-based diff against the prior trace with the same prompt+model, a cost-by-model bar chart and a failure-reason breakdown.
 
-## VS Code extension
+### VS Code extension
 
 `packages/vscode-ext` is a thin wrapper around `@prompttrace/core`. It contributes:
 
@@ -90,8 +100,6 @@ npm run build --workspace=packages/vscode-ext
 # then press F5 in VS Code (Extension Development Host) or:
 code --extensionDevelopmentPath=packages/vscode-ext .
 ```
-
-Tests run with `npm test --workspace=packages/vscode-ext` (vitest, vscode API mocked).
 
 ## Use the core package as a plugin / library
 
@@ -144,6 +152,14 @@ console.log(replayResult.outputMatch, replayResult.outputDiff, replayResult.cost
 - **npm library** — `@prompttrace/core` ships as an ESM package with `dist/index.js` + `dist/index.d.ts`. Install it in any Node >= 20 app and import from `@prompttrace/core`. It has no runtime dependencies beyond `better-sqlite3` and `zod`.
 - **Cursor / Windsurf** — the extension is a standard VS Code extension (`package.json` with `contributes`), so it works in any VS Code-compatible editor.
 
+## Tests
+
+```sh
+npm test
+```
+
+Runs vitest across all workspaces: core (schema/store/capture/cost/replay), CLI (9+ tests), web (smoke), vscode-ext (smoke).
+
 ## Develop
 
 ```sh
@@ -153,4 +169,4 @@ npm run build
 npm run typecheck
 ```
 
-See SENTRY-PLAN.md for the full roadmap.
+See SENTRY-PLAN.md for the full roadmap and CHANGELOG.md for release notes.
