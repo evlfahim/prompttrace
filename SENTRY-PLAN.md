@@ -40,3 +40,7 @@ Core logic (trace store, capture wrapper, replay engine, cost ledger) lives in a
 - [x] 9. Build the VS Code extension: trace panel, replay command, status-bar cost badge, all calling @prompttrace/core; verify it activates in a dev host
 - [x] 10. Add JSONL export/import and a CI gate command (`prompttrace gate --max-cost`) with tests
 - [x] 11. Write the README: what it is, how to run the CLI/web/extension locally, how to use the core package as a plugin/library, and how to wrap it as a VS Code extension or npm library
+- [ ] 12. Fix CLI bin wrapper to propagate main()'s exit code (gate=1 on fail, 2 on usage error, 1 on missing trace)
+- [ ] 13. Make `prompttrace import` idempotent by deduplicating on trace id
+- [ ] 14. Make `replay` accept a real replayed output/tokens/cost (or clearly mark it as a stub) so outputMatch and deltas are meaningful
+- [ ] 15. Add a `configuration` section to the extension's package.json and read `prompttrace.dbPath` via `vscode.workspace.getConfiguration`; also note/avoid the 5173 port collision between prod server and Vite dev server
