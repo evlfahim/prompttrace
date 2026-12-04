@@ -1,13 +1,34 @@
 # PromptTrace
 
-Local-first prompt trace ledger. Records every prompt with its model, tools, output, cost and failure reason — and lets you replay any trace deterministically.
+Local-first prompt trace ledger. Records every prompt with its model, tools, output, cost and failure reason — and lets you replay any trace deterministically, so prompts become auditable and replayable instead of buried in chat logs.
+
+No cloud, no account, no telemetry. Everything lives in a local SQLite database (or JSONL) on your machine.
+
+## Why it is better than chat logs
+
+- **Structured, queryable traces** — every entry is a typed record (prompt, model, params, tools, output, tokens, cost, latency, failure reason, tags, project, prompt version), not a wall of text.
+- **Auditable** — JSONL export for audit and CI gating (`prompttrace gate --max-cost`).
+- **Replayable** — re-run any trace against the same model/params and diff output, cost and latency.
+- **Cost-aware** — per-model pricing table, budgets and spend-by-tag/project/model aggregation.
+- **Failure taxonomy** — timeout, rate-limit, parse-error, budget-exceeded, tool-error, model-error, unknown — each with a reason code.
+- **Local-first** — runs fully offline; no data leaves the machine.
 
 ## Layout
 
-- `packages/core` — `@prompttrace/core`: framework-agnostic core (schema, store, capture, cost ledger, replay). No UI imports.
+- `packages/core` — `@prompttrace/core`: framework-agnostic core (schema, store, capture wrapper, cost ledger, replay engine). No UI imports.
 - `packages/cli` — `@prompttrace/cli`: `prompttrace` CLI (capture/list/show/replay/export/import/gate).
 - `packages/web` — local web UI (thin wrapper around core).
 - `packages/vscode-ext` — VS Code extension (thin wrapper around core).
+
+## Install & build
+
+```sh
+npm install
+npm run build
+npm test
+```
+
+Requires Node >= 20.
 
 ## CLI
 
@@ -21,7 +42,15 @@ node packages/cli/bin/prompttrace.js export --db .prompttrace.db --out traces.js
 node packages/cli/bin/prompttrace.js gate --db .prompttrace.db --max-cost 1.00
 ```
 
-`gate` exits 0 when total spend (optionally filtered by `--project`/`--tag`/`--from`/`--to`) is within `--max-cost`, 1 otherwise — suitable for CI gating. `--json` prints the budget check as JSON.
+Commands:
+
+- `capture` — capture a trace (`--model --prompt [--output ...]`)
+- `list` — list traces (`--tag --model --failure --project --from --to --limit --offset --json`)
+- `show <id>` — show one trace
+- `replay <id>` — replay a trace (`--output <new-output>`)
+- `export` — export traces as JSONL (`--out <file>`)
+- `import <file>` — import traces from JSONL
+- `gate` — CI gate: exit 0 when spend is within `--max-cost`, 1 otherwise, 2 on usage error (`--project --tag --from --to --json`)
 
 Global flag: `--db <path>` (default `.prompttrace.db` or `$PROMPTTRACE_DB`).
 
@@ -43,17 +72,6 @@ npm run dev --workspace=@prompttrace/web
 
 The web UI reads the same SQLite store as the CLI. It shows a trace list with tag/model/failure filters, a detail view with prompt/output and a line-based diff against the prior trace with the same prompt+model, a cost-by-model bar chart and a failure-reason breakdown.
 
-## Develop
-
-```sh
-npm install
-npm test
-npm run build
-npm run typecheck
-```
-
-See SENTRY-PLAN.md for the full roadmap.
-
 ## VS Code extension
 
 `packages/vscode-ext` is a thin wrapper around `@prompttrace/core`. It contributes:
@@ -71,3 +89,65 @@ code --extensionDevelopmentPath=packages/vscode-ext .
 ```
 
 Tests run with `npm test --workspace=packages/vscode-ext` (vitest, vscode API mocked).
+
+## Use the core package as a plugin / library
+
+`@prompttrace/core` is framework-agnostic — no UI imports, no globals. It is designed to be embedded in any Node app.
+
+```ts
+import { TraceStore, trace, replay, createCostLedger, costFor } from '@prompttrace/core';
+
+const store = new TraceStore('./traces.db'); // or ':memory:'
+
+// Wrap any LLM call — records prompt, model, params, tools, output, tokens, cost, latency, failure reason
+const { trace: t, result, error } = await trace(async () => {
+  const res = await myLLM({ prompt, model: 'gpt-4o', temperature: 0.7 });
+  return { output: res.text, tokens: res.usage, tools: res.toolCalls };
+}, {
+  model: 'gpt-4o',
+  prompt,
+  params: { temperature: 0.7 },
+  tags: ['prod'],
+  project: 'my-app',
+  store,
+  costFn: (tokens) => costFor(tokens, 'gpt-4o') ?? 0,
+});
+
+// Cost ledger
+const ledger = createCostLedger(store);
+ledger.checkBudget({ maxCost: 5.00, project: 'my-app' });
+ledger.spendByModel();
+ledger.spendByTag();
+
+// Replay a stored trace against the same model/params
+const replayResult = await replay(store, t.id, async () => {
+  const res = await myLLM({ prompt, model: t.model, ...t.params });
+  return { output: res.text, tokens: res.usage };
+});
+console.log(replayResult.outputMatch, replayResult.outputDiff, replayResult.costDelta);
+```
+
+### Core API surface
+
+- **Schema** (`schema.ts`) — `TraceSchema`, `NewTraceSchema`, `parseTrace`, `safeParseTrace`, `FAILURE_REASONS`, `Trace`, `NewTrace`, `TokenUsage`, `ToolCall`, `ModelParams`, `FailureReason`.
+- **Store** (`store.ts`) — `TraceStore` (SQLite via better-sqlite3): `insert`, `get`, `update`, `delete`, `list(filter)`, `count`, `distinctModels`, `distinctTags`, `insertReplay`, `listReplays`. Filters: `tag`, `model`, `failure` (null = no failure), `project`, `promptVersion`, `from`, `to`, `limit`, `offset`, `order`.
+- **Capture** (`capture.ts`) — `trace(fn, opts)` wraps any LLM call and persists the trace; `classifyError` maps errors to failure reasons; `LLMResult`, `TraceOptions`, `TraceOutcome`.
+- **Cost** (`cost.ts`) — `DEFAULT_PRICING`, `lookupPricing`, `costFor`, `checkBudget`, `spendByTag`, `spendByProject`, `spendByModel`, `createCostLedger`.
+- **Replay** (`replay.ts`) — `replay(store, id, fn, opts)` re-runs a trace and diffs output/cost/latency/tokens; `diffLines`; `ReplayResult`.
+
+### Wrapping as a VS Code extension or npm library
+
+- **VS Code extension** — `packages/vscode-ext` is a thin wrapper: it imports `@prompttrace/core` and wires it to the vscode API (tree view, commands, status-bar badge). To wrap your own extension, depend on `@prompttrace/core` and call `TraceStore` / `trace` / `replay` from your activation code — no UI code required.
+- **npm library** — `@prompttrace/core` ships as an ESM package with `dist/index.js` + `dist/index.d.ts`. Install it in any Node >= 20 app and import from `@prompttrace/core`. It has no runtime dependencies beyond `better-sqlite3` and `zod`.
+- **Cursor / Windsurf** — the extension is a standard VS Code extension (`package.json` with `contributes`), so it works in any VS Code-compatible editor.
+
+## Develop
+
+```sh
+npm install
+npm test
+npm run build
+npm run typecheck
+```
+
+See SENTRY-PLAN.md for the full roadmap.
