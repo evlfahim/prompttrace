@@ -185,11 +185,36 @@ async function cmdReplay(io: CliIO, args: string[], flags: Record<string, string
   try {
     const original = store.get(id) ?? store.list({ limit: 1000 }).find((x) => x.id.startsWith(id)) ?? null;
     if (!original) { io.stderr(`trace not found: ${id}`); return 1; }
-    const replayedOutput = flagStr(flags, 'output') ?? original.output ?? '';
-    const result = await replay(store, original.id, async () => replayedOutput, {});
+    const replayedOutput = flagStr(flags, 'output');
+    const replayedCostRaw = flagStr(flags, 'cost');
+    const replayedLatencyRaw = flagStr(flags, 'latency');
+    const replayedTokensRaw = flagStr(flags, 'tokens');
+    const hasReal = replayedOutput !== undefined || replayedCostRaw !== undefined || replayedLatencyRaw !== undefined || replayedTokensRaw !== undefined;
+    const replayed: { output?: string; tokens?: { prompt: number; completion: number; total: number }; cost?: number; latencyMs?: number } = {};
+    if (replayedOutput !== undefined) replayed.output = replayedOutput;
+    if (replayedCostRaw !== undefined) {
+      const c = Number(replayedCostRaw);
+      if (!Number.isFinite(c) || c < 0) { io.stderr('error: --cost must be a non-negative number'); return 2; }
+      replayed.cost = c;
+    }
+    if (replayedLatencyRaw !== undefined) {
+      const l = Number(replayedLatencyRaw);
+      if (!Number.isFinite(l) || l < 0) { io.stderr('error: --latency must be a non-negative number (ms)'); return 2; }
+      replayed.latencyMs = l;
+    }
+    if (replayedTokensRaw !== undefined) {
+      const parts = replayedTokensRaw.split(',').map((x) => Number(x.trim()));
+      if (parts.length === 1 && Number.isFinite(parts[0]) && parts[0] >= 0) {
+        replayed.tokens = { prompt: 0, completion: 0, total: parts[0] };
+      } else if (parts.length === 2 && parts.every((n) => Number.isFinite(n) && n >= 0)) {
+        replayed.tokens = { prompt: parts[0], completion: parts[1], total: parts[0] + parts[1] };
+      } else { io.stderr('error: --tokens must be <total> or <prompt>,<completion>'); return 2; }
+    }
+    const stubOutput = replayedOutput ?? original.output ?? '';
+    const result = await replay(store, original.id, async () => stubOutput, { replayed: hasReal ? replayed : undefined });
     if (flags.json) io.stdout(JSON.stringify(result, (k, v) => k === 'trace' ? undefined : v, 2));
     else {
-      io.stdout(`replay of ${original.id}`);
+      io.stdout(`replay of ${original.id}${hasReal ? '' : ' (stub: no real replayed output/tokens/cost provided — pass --output/--tokens/--cost/--latency)'}`);
       io.stdout(`output match:  ${result.outputMatch}`);
       if (result.outputDiff) io.stdout(`diff:\n${result.outputDiff}`);
       io.stdout(`cost delta:    ${result.costDelta === null ? '-' : result.costDelta.toFixed(6)}`);
@@ -279,7 +304,7 @@ Commands:
   capture   Capture a trace (--model --prompt [--output ...])
   list      List traces (--tag --model --failure --project --from --to --limit --offset --json)
   show      Show one trace (<id>)
-  replay    Replay a trace (<id>) (--output <new-output>)
+  replay    Replay a trace (<id>) (--output <new-output> [--tokens <total|prompt,completion>] [--cost <usd>] [--latency <ms>])
   export    Export traces as JSONL (--out <file>)
   import    Import traces from JSONL (<file>)
   gate      CI gate: fail if spend exceeds --max-cost (--project --tag --from --to --json)

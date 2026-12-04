@@ -37,7 +37,7 @@ npm run build --workspace=@prompttrace/cli
 node packages/cli/bin/prompttrace.js import --db .prompttrace.db packages/cli/fixtures/sample-traces.jsonl
 node packages/cli/bin/prompttrace.js list --db .prompttrace.db
 node packages/cli/bin/prompttrace.js show --db .prompttrace.db <id>
-node packages/cli/bin/prompttrace.js replay --db .prompttrace.db <id>
+node packages/cli/bin/prompttrace.js replay --db .prompttrace.db <id> --output '<new-output>' --tokens '12,7' --cost 0.002 --latency 150
 node packages/cli/bin/prompttrace.js export --db .prompttrace.db --out traces.jsonl
 node packages/cli/bin/prompttrace.js gate --db .prompttrace.db --max-cost 1.00
 ```
@@ -47,7 +47,7 @@ Commands:
 - `capture` — capture a trace (`--model --prompt [--output ...]`)
 - `list` — list traces (`--tag --model --failure --project --from --to --limit --offset --json`)
 - `show <id>` — show one trace
-- `replay <id>` — replay a trace (`--output <new-output>`)
+- `replay <id>` — replay a trace (`--output <new-output>`, `--tokens <total|prompt,completion>`, `--cost <usd>`, `--latency <ms>`). Without real replayed values the CLI replays against the original output and prints a `stub:` notice.
 - `export` — export traces as JSONL (`--out <file>`)
 - `import <file>` — import traces from JSONL
 - `gate` — CI gate: exit 0 when spend is within `--max-cost`, 1 otherwise, 2 on usage error (`--project --tag --from --to --json`)

@@ -129,3 +129,29 @@ describe('gate', () => {
     expect(parsed.budget).toBe(10);
   });
 });
+
+describe('replay with real replayed values', () => {
+  it('accepts --output/--tokens/--cost/--latency and reports deltas', async () => {
+    const cap = makeIO();
+    await main(['capture', '--db', db, '--model', 'gpt-4o', '--prompt', 'hi', '--output', 'a', '--tokens', '10,5'], cap.io);
+    const listJson = makeIO();
+    await main(['list', '--db', db, '--json'], listJson.io);
+    const id = JSON.parse(listJson.out())[0].id;
+    const rep = makeIO();
+    const code = await main(['replay', '--db', db, id, '--output', 'b', '--tokens', '12,7', '--cost', '0.002', '--latency', '150'], rep.io);
+    expect(code).toBe(0);
+    expect(rep.out()).toMatch(/output match:\s+false/);
+    expect(rep.out()).not.toMatch(/stub:/);
+  });
+
+  it('marks stub replay when no real values provided', async () => {
+    const cap = makeIO();
+    await main(['capture', '--db', db, '--model', 'gpt-4o', '--prompt', 'hi', '--output', 'a'], cap.io);
+    const listJson = makeIO();
+    await main(['list', '--db', db, '--json'], listJson.io);
+    const id = JSON.parse(listJson.out())[0].id;
+    const rep = makeIO();
+    await main(['replay', '--db', db, id], rep.io);
+    expect(rep.out()).toMatch(/stub:/);
+  });
+});

@@ -56,3 +56,20 @@ describe('replay', () => {
     await expect(replay(store, 'nope', async () => 'x')).rejects.toThrow('Trace not found');
   });
 });
+
+describe('replay with explicit replayed override', () => {
+  it('applies output/tokens/cost/latency overrides and computes deltas', async () => {
+    const { trace: orig } = await trace(async () => ({ output: 'a', tokens: { prompt: 10, completion: 5, total: 15 }, cost: 0.001 }), {
+      model: 'gpt-4o', prompt: 'p', store,
+    });
+    const res = await replay(store, orig.id, async () => 'a', {
+      replayed: { output: 'b', tokens: { prompt: 12, completion: 7, total: 19 }, cost: 0.002, latencyMs: 123 },
+    });
+    expect(res.outputMatch).toBe(false);
+    expect(res.cost).toBeCloseTo(0.002);
+    expect(res.costDelta).toBeCloseTo(0.001);
+    expect(res.tokensDelta).toBe(4);
+    expect(res.latencyMs).toBe(123);
+    expect(res.latencyDelta).not.toBeNull();
+  });
+});

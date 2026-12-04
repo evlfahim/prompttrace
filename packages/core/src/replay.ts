@@ -19,12 +19,21 @@ export interface ReplayResult {
   trace: Trace;
 }
 
+export interface ReplayOverride {
+  output?: string;
+  tokens?: TokenUsage;
+  cost?: number;
+  latencyMs?: number;
+}
+
 export interface ReplayOptions {
   store?: TraceStore;
   costFn?: (tokens: TokenUsage) => number;
   classifyError?: TraceOptions['classifyError'];
   now?: () => Date;
   tag?: string;
+  /** Optional explicit replayed result (e.g. from a real re-run). Overrides what the fn returns. */
+  replayed?: ReplayOverride;
 }
 
 /** Simple line-based diff: returns lines prefixed with '-' (original), '+' (replayed), ' ' (same). */
@@ -66,7 +75,19 @@ export async function replay(
     classifyError: opts.classifyError,
     now: opts.now,
   });
-  const replayed = outcome.trace;
+  let replayed = outcome.trace;
+  const ov = opts.replayed;
+  if (ov) {
+    const patch: Partial<Trace> = {};
+    if (ov.output !== undefined) patch.output = ov.output;
+    if (ov.tokens !== undefined) patch.tokens = ov.tokens;
+    if (ov.cost !== undefined) patch.cost = ov.cost;
+    if (ov.latencyMs !== undefined) patch.latencyMs = ov.latencyMs;
+    if (Object.keys(patch).length) {
+      const updated = store.update(replayed.id, patch);
+      if (updated) replayed = updated;
+    }
+  }
 
   const outputMatch = original.output === replayed.output;
   const outputDiff = outputMatch ? '' : diffLines(original.output ?? '', replayed.output ?? '');
